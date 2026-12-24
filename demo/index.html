@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101512">
+<title>Aspect sentiment analysis | Alezz Aldumaini</title>
+<meta name="description" content="Write a restaurant review and see what it says about food, service, price and ambience, from a model trained on real reviews.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Aspect sentiment analysis">
+<meta property="og:description" content="Write a restaurant review and see what it says about food, service, price and ambience, from a model trained on real reviews.">
+<meta property="og:url" content="https://aalezz.github.io/demos/sentiment/">
+<link rel="canonical" href="https://aalezz.github.io/demos/sentiment/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23101512'/%3E%3Ctext x='6' y='23' font-family='monospace' font-size='20' fill='%23c6f47b'%3EA.%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<style>
+table{width:100%;border-collapse:separate;border-spacing:0 8px;margin-top:4px}
+th{font:11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:start;padding:0 10px 4px 0}
+td{vertical-align:middle;padding:0 10px 0 0}
+td:first-child{width:38%;font-size:15px}
+.cell{display:block;border:1px solid var(--line);border-radius:6px;padding:7px 10px;font-size:13px;line-height:1.3}
+.cell small{display:block;font-size:12px;opacity:.8}
+.positive{background:var(--mint);border-color:var(--mint);color:var(--bg)}
+.negative{background:var(--amber);border-color:var(--amber);color:var(--bg)}
+.neutral{border-color:var(--muted)}
+.none{border-color:transparent;color:var(--muted)}
+.row{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:16px}
+@media(max-width:760px){
+thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+tr{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:14px 0;border-top:1px solid var(--line)}
+td:first-child{grid-column:1/-1;width:auto}
+td{padding:0}
+td[data-aspect]:before{content:attr(data-aspect);display:block;font:11px var(--mono);text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+}
+</style>
+</head>
+<body>
+<header class="top"><nav class="nav wrap" aria-label="Main navigation"><a class="brand" href="https://aalezz.github.io/"><span class="mark">A.</span> Alezz Aldumaini</a><a class="pill" href="https://github.com/Aalezz/AspectSentimentAI-">View the code ↗</a></nav></header>
+<main class="wrap">
+<div class="head"><div class="eyebrow">Live demo / Language</div><h1>One review, five&nbsp;opinions</h1><p>A guest can love the food and hate the service in the same review. This model reads each sentence and scores food, service, price, ambience and the general impression separately. It runs in your browser.</p></div>
+<form class="panel" id="form">
+<h2><label for="review" style="font-size:inherit;color:inherit">Restaurant review, in English</label></h2>
+<textarea id="review" rows="4" maxlength="3000"></textarea>
+<div class="row"><button class="btn">Analyse the review</button><div class="choices" id="samples"></div></div>
+</form>
+<section class="panel" aria-live="polite">
+<h2>Result</h2>
+<p id="message" class="muted">Loading the model…</p>
+<table id="table" hidden><thead><tr id="heads"><th scope="col">Sentence</th></tr></thead><tbody id="rows"></tbody></table>
+<p class="muted small">The percentage is how sure the model is. "Not mentioned" is one of its answers too.</p>
+</section>
+<section class="panel">
+<h2>How good is it?</h2>
+<div class="stats">
+<div><b>0.560</b><span>average macro F1 on 568 sentences it had not seen. Always giving the most common answer scores 0.214</span></div>
+<div><b>0.630</b><span>best: general impression</span></div>
+<div><b>0.452</b><span>weakest: ambience, which has few examples to learn from</span></div>
+</div>
+<p class="muted small">It makes mistakes, and negation is a clear one: try "I would not say the food was bad." The model is TF-IDF with logistic regression, trained on 2,276 real sentences from SemEval-2014. <a href="https://github.com/Aalezz/AspectSentimentAI-">See the code</a>.</p>
+</section>
+</main>
+<footer class="footer wrap"><span>Alezz Aldumaini · AI Engineer</span><a href="https://aalezz.github.io/#work">More projects</a></footer>
+<script type="module">
+import { predict, prepare } from './model.js';
+
+const SAMPLES = {
+  'Mixed': 'The food was delicious but the service was painfully slow. The atmosphere is cozy with lovely music. It is overpriced for what you get.',
+  'Happy': 'The sushi is fresh and the staff are friendly. Great prices for such large portions.',
+  'Unhappy': 'The pizza was cold and tasteless. The waiter was rude and ignored us. The place is small and very noisy.',
+  'One it gets wrong': 'I would not say the food was bad.',
+};
+const $ = (id) => document.getElementById(id);
+const element = (tag, properties, ...children) => {
+  const node = Object.assign(document.createElement(tag), properties);
+  node.append(...children);
+  return node;
+};
+// The model was trained on single sentences, so it reads the review one sentence at a time.
+const sentences = (text) => (text.match(/[^.!?\n]+[.!?]*/g) || []).map((s) => s.trim()).filter((s) => /\p{L}/u.test(s));
+
+function render() {
+  const found = sentences($('review').value);
+  $('table').hidden = !found.length;
+  $('message').hidden = Boolean(found.length);
+  $('message').textContent = 'Write a review first.';
+  $('rows').replaceChildren(...found.map((sentence) => element('tr', {}, element('td', { textContent: sentence }),
+    ...predict(model, sentence).map(({ aspect, sentiment, probability }) => {
+      const cell = element('span', { className: `cell ${sentiment}` }, sentiment === 'none' ? 'Not mentioned' : sentiment[0].toUpperCase() + sentiment.slice(1),
+        element('small', { textContent: `${Math.min(99, Math.round(probability * 100))}%` }));
+      const td = element('td', {}, cell);
+      td.dataset.aspect = aspect;
+      return td;
+    }))));
+}
+
+const load = async (file) => {
+  const response = await fetch(file);
+  if (!response.ok) throw new Error(`${file}: ${response.status}`);
+  return response;
+};
+let model;
+$('form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  if (model) render();
+});
+try {
+  const [details, weights] = await Promise.all([load('model.json').then((r) => r.json()), load('model.bin').then((r) => r.arrayBuffer())]);
+  model = prepare(details, weights);
+  $('heads').append(...model.aspects.map(({ name }) => element('th', { scope: 'col', textContent: name })));
+  $('samples').append(...Object.entries(SAMPLES).map(([label, text]) => {
+    const button = element('button', { type: 'button', textContent: label });
+    button.addEventListener('click', () => {
+      $('review').value = text;
+      render();
+    });
+    return button;
+  }));
+  $('review').value ||= SAMPLES.Mixed;
+  render();
+} catch (error) {
+  console.error(error);
+  $('message').textContent = 'The model could not be loaded. Please reload the page.';
+}
+</script>
+</body>
+</html>

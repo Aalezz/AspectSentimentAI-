@@ -2,6 +2,8 @@
 
 Reads a restaurant review and gives the sentiment for each aspect separately.
 
+**[Try the model in your browser](https://aalezz.github.io/demos/sentiment/)**
+
 > "The pasta was amazing but the waiter was rude and prices are too high."
 > food: positive · service: negative · price: negative
 
@@ -30,6 +32,7 @@ The model is TF-IDF with logistic regression, one classifier per aspect. It trai
 pip install -r requirements.txt
 python train.py    # downloads the data, trains, writes results.json
 python app.py      # opens a Gradio demo
+python export_demo.py   # updates the browser demo in demo/ after training
 ```
 
 ## RoBERTa
