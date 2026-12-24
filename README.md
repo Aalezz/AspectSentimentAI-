@@ -9,22 +9,23 @@ Reads a restaurant review and gives the sentiment for each aspect separately.
 
 ## Results
 
-Real reviews from SemEval-2014 Task 4: trained on 2,276 sentences, tested on 568 held-out sentences.
+Real reviews from SemEval-2014 Task 4. Both models are tested on the same 568 sentences, which neither saw in training.
 
-| Aspect | Macro F1 | Always guessing the most common class |
-|---|---|---|
-| Food | 0.584 | 0.187 |
-| Service | 0.609 | 0.225 |
-| Price | 0.523 | 0.235 |
-| Ambience | 0.452 | 0.233 |
-| General | 0.630 | 0.189 |
-| **Average** | **0.560** (95% CI 0.521–0.600) | 0.214 |
+| Macro F1 | Always guessing the most common class | TF-IDF + logistic regression | RoBERTa |
+|---|---|---|---|
+| Food | 0.187 | 0.584 | **0.692** |
+| Service | 0.225 | 0.609 | **0.695** |
+| Price | 0.235 | 0.523 | **0.637** |
+| Ambience | 0.233 | 0.452 | **0.689** |
+| General | 0.189 | 0.630 | **0.742** |
+| **Average** | 0.214 | 0.560 | **0.691** |
 
 Macro F1 gives the four classes (positive, negative, neutral, not mentioned) equal weight. Neutral is the hardest: ambience has only 23 neutral examples in the full data set.
 
-The model is TF-IDF with logistic regression, one classifier per aspect. It trains in minutes on a CPU and is the baseline for the RoBERTa notebook.
+- **RoBERTa** is the average of three training runs with different random starts, which scored 0.685, 0.693 and 0.695 ([`results_roberta.json`](results_roberta.json)).
+- **TF-IDF with logistic regression** has a 95% confidence interval of 0.521 to 0.600 ([`results.json`](results.json)). It trains in minutes on a CPU and is small enough for the browser, so the live demo uses it.
 
-**Correction.** Earlier versions of this page reported about 0.83 with RoBERTa. No saved run supports that figure: the data links had stopped working, and the only saved run had been trained on generated sentences. It has been withdrawn.
+**Correction.** Earlier versions of this page reported about 0.83 with RoBERTa. No saved run supported that figure: the data links had stopped working, and the only saved run had been trained on generated sentences. The table above replaces it.
 
 ## Run it
 
@@ -35,14 +36,21 @@ python app.py      # opens a Gradio demo
 python export_demo.py   # updates the browser demo in demo/ after training
 ```
 
-## RoBERTa
+### RoBERTa
 
-[`roberta_absa.ipynb`](roberta_absa.ipynb) fine-tunes RoBERTa with one head per aspect on the same data and the same test sentences. It needs a GPU, such as a free Colab T4. It now loads the real data but has not been run since that change, so there is no score to report yet.
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Aalezz/AspectSentimentAI-/blob/main/colab_roberta.ipynb) Takes about 15 minutes on a free GPU.
+
+```bash
+pip install -r requirements-roberta.txt
+python train_roberta.py    # writes results_roberta.json
+```
+
+It fine-tunes `roberta-base` with one output per aspect. 284 of the training sentences decide which epoch is kept, so the test sentences are used only once per run.
 
 ## Data and limits
 
 - The data is downloaded at a pinned commit and is not included here. Duplicates and sentences with a "conflict" label are removed.
-- The official test labels are not in this copy, so scores are on a fixed 20% of the training file and are not comparable with published SemEval results.
+- The official test labels are not in this copy, so scores are on a fixed 20% of the official training file and are not comparable with published SemEval results.
 - English restaurant reviews only.
 
 ## Author

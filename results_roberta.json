@@ -1,0 +1,52 @@
+{
+  "model": "roberta-base",
+  "train_sentences": 1992,
+  "validation_sentences": 284,
+  "test_sentences": 568,
+  "macro_f1": 0.691,
+  "aspects": {
+    "food": 0.692,
+    "service": 0.695,
+    "price": 0.637,
+    "ambience": 0.689,
+    "general": 0.742
+  },
+  "runs": [
+    {
+      "seed": 0,
+      "best_epoch": 7,
+      "macro_f1": 0.695,
+      "aspects": {
+        "food": 0.685,
+        "service": 0.704,
+        "price": 0.639,
+        "ambience": 0.703,
+        "general": 0.746
+      }
+    },
+    {
+      "seed": 1,
+      "best_epoch": 10,
+      "macro_f1": 0.693,
+      "aspects": {
+        "food": 0.709,
+        "service": 0.69,
+        "price": 0.621,
+        "ambience": 0.674,
+        "general": 0.768
+      }
+    },
+    {
+      "seed": 2,
+      "best_epoch": 10,
+      "macro_f1": 0.685,
+      "aspects": {
+        "food": 0.683,
+        "service": 0.69,
+        "price": 0.65,
+        "ambience": 0.69,
+        "general": 0.712
+      }
+    }
+  ]
+}
