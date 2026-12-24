@@ -1,0 +1,32 @@
+{
+  "train_sentences": 2276,
+  "test_sentences": 568,
+  "macro_f1": 0.56,
+  "macro_f1_ci95": [
+    0.521,
+    0.6
+  ],
+  "always_most_common_macro_f1": 0.214,
+  "aspects": {
+    "food": {
+      "macro_f1": 0.584,
+      "always_most_common": 0.187
+    },
+    "service": {
+      "macro_f1": 0.609,
+      "always_most_common": 0.225
+    },
+    "price": {
+      "macro_f1": 0.523,
+      "always_most_common": 0.235
+    },
+    "ambience": {
+      "macro_f1": 0.452,
+      "always_most_common": 0.233
+    },
+    "general": {
+      "macro_f1": 0.63,
+      "always_most_common": 0.189
+    }
+  }
+}
